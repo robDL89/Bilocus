@@ -906,6 +906,25 @@ def test_failed_bake_result_carries_the_reason():
     assert fields["message"] == "read-only document"
 
 
+# --- result_level ------------------------------------------------------------------
+
+def level_of(**overrides):
+    return bridge_bake.result_level(bridge_bake.read_bake_result(result_header(**overrides)))
+
+
+def test_level_of_a_clean_bake_is_info():
+    assert level_of() == 'INFO'
+
+
+def test_level_of_a_bake_that_wrote_nothing_is_error():
+    assert level_of(ok=False, created=0, replaced=0, failed=1, message="x") == 'ERROR'
+
+
+def test_level_with_failed_or_missing_objects_is_warning():
+    assert level_of(failed=1, message="x") == 'WARNING'
+    assert level_of(missing=1) == 'WARNING'
+
+
 # --- format_bake_result ---------------------------------------------------------
 
 def formatted(**overrides):

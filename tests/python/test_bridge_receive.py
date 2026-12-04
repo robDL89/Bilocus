@@ -608,6 +608,16 @@ def test_failed_proxy_result_carries_the_reason():
     assert "read-only" in fields["message"]
 
 
+# --- proxy_result_level ----------------------------------------------------
+
+def test_proxy_level_follows_ok_and_failures():
+    level = lambda **o: bridge_receive.proxy_result_level(
+        bridge_receive.read_proxy_result(proxy_header(**o)))
+    assert level(failed=0) == 'INFO'
+    assert level(failed=1) == 'WARNING'
+    assert level(ok=False, created=0, message="read-only") == 'ERROR'
+
+
 # --- format_proxy_result ---------------------------------------------------
 
 def test_summary_of_a_clean_creation():

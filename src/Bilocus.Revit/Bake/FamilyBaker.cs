@@ -74,8 +74,21 @@ namespace Bilocus.Revit.Bake
 
         public const string OpenMeshRefusal =
             "open mesh: check 'accept open solid' or use Bake DirectShape";
-        public const string NonManifoldRefusal =
-            "non-manifold mesh: a family wants a solid, use Bake DirectShape";
+        // Not "non-manifold": a mesh that is closed and manifold in Blender
+        // ends up here too, when Revit's tolerance (about 0.8 mm) swallows
+        // its small details. Blaming the topology sent the user to fix a
+        // mesh that was already fine.
+        public static string NotSolidRefusal(string outcome, int skippedFaces)
+        {
+            string dropped = skippedFaces > 0
+                ? string.Format(", {0} faces too small to keep", skippedFaces)
+                : "";
+            return string.Format(
+                "Revit could not close a solid (result {0}{1}). Usual causes: details under 0.8 mm "
+                + "(tiny triangles on flat faces, thin slivers, dense bevels) or edges shared by more "
+                + "than two faces. Merge the coplanar faces or simplify those spots, or use Bake DirectShape",
+                outcome, dropped);
+        }
 
         // Below these thresholds moving or rotating the instance would be
         // float32 noise, and every change is an element changed in the
@@ -634,7 +647,7 @@ namespace Bilocus.Revit.Bake
                 }
                 else if (outcome != TessellatedShapeBuilderOutcome.Solid)
                 {
-                    return NonManifoldRefusal;
+                    return NotSolidRefusal(outcome.ToString(), skippedFaces);
                 }
 
                 // Loose parts (two cubes joined with Ctrl+J) come back as ONE

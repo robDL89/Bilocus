@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.2 - 2026-12-04
+
+- Fixed: a family bake that Revit cannot close into a solid no longer says
+  *non-manifold mesh*. The reason now names Revit's result and the usual
+  causes (details under 0.8 mm such as tiny triangles on flat faces, or edges
+  shared by more than two faces), with the count of faces too small to keep.
+- Changed: a failed bake or proxy shows in red in the panel, wrapped onto as
+  many lines as it needs instead of cut at the sidebar's edge, and a popup
+  under the mouse repeats it when the outcome arrives. Warnings keep their
+  normal color with an icon; a clean outcome opens no popup.
+
 ## 0.3.1 - 2026-11-18
 
 - New: **Blender 5.3** support, tested in CI and in Blender 5.3 with Revit.

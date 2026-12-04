@@ -872,8 +872,12 @@ def test_family(server, collection, sample, cube, addon_module):
 
     lines = draw_panel()
     section = bake_section(lines)
-    check(section[-1][1] == "label" and section[-1][2] == expected,
-          "panel: last line of the Bake section is the family outcome")
+    # the outcome closes the section, wrapped onto as many labels as the
+    # sidebar width needs: joined back they are the whole message
+    last_operator = max(i for i, line in enumerate(section) if line[1] == "operator")
+    tail = [line[2] for line in section[last_operator + 1:] if line[1] == "label"]
+    check(" ".join(tail) == expected,
+          "panel: the Bake section ends with the family outcome: {}".format(tail))
 
     # Limit: one over MAX_BAKE_OBJECTS rejected BEFORE any frame, for a
     # family too (above FAMILY_BAKE_CONFIRM_ABOVE the button only asks for

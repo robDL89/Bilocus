@@ -57,7 +57,7 @@ DEFAULT_TOLERANCE_MM = 2.0
 # Outcome of the last creation, read by the panel. Lives in the module and
 # not in the scene: it is session information, it must not be saved into
 # the .blend. Same choice as bridge_sync.LAST_SYNC.
-LAST_PROXY = {"message": NO_RESULT_MESSAGE}
+LAST_PROXY = {"message": NO_RESULT_MESSAGE, "level": 'INFO'}
 
 
 def register_properties():
@@ -268,6 +268,7 @@ def send_proxy(context=None):
 
     level = 'WARNING' if (dropped["short"] or dropped["duplicate"]
                           or dropped["invalid"] or len(notes) > 1) else 'INFO'
+    LAST_PROXY["level"] = level
     return level, message
 
 
@@ -279,4 +280,5 @@ def handle_result(header):
     off the timer."""
     fields = receive.read_proxy_result(header)
     LAST_PROXY["message"] = receive.format_proxy_result(fields)
+    LAST_PROXY["level"] = receive.proxy_result_level(fields)
     return LAST_PROXY["message"]

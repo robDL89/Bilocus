@@ -566,6 +566,17 @@ def format_bake_result(fields):
     return _format_bake(fields)
 
 
+def result_level(fields):
+    """How loud the panel shows the outcome: 'ERROR' when Revit wrote
+    nothing, 'WARNING' when some objects failed or never arrived, 'INFO'
+    otherwise. Same levels as Operator.report."""
+    if not fields["ok"]:
+        return 'ERROR'
+    if fields["failed"] or fields["missing"]:
+        return 'WARNING'
+    return 'INFO'
+
+
 def _format_bake(fields):
     if fields["target"] == "family":
         return _format_family_bake(fields)

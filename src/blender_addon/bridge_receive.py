@@ -677,6 +677,15 @@ def read_proxy_result(header):
     return fields
 
 
+def proxy_result_level(fields):
+    """How loud the panel shows the outcome, as bridge_bake.result_level."""
+    if not fields["ok"]:
+        return 'ERROR'
+    if fields["failed"]:
+        return 'WARNING'
+    return 'INFO'
+
+
 def format_proxy_result(fields):
     """The line the panel shows after creation."""
     if not fields["ok"]:

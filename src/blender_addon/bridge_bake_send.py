@@ -48,7 +48,7 @@ FAMILY_BAKE_CONFIRM_ABOVE = 50
 # the module and not in the scene: it is session information, it must not
 # be saved into the .blend. Same choice as bridge_sync.LAST_SYNC and
 # bridge_proxy.LAST_PROXY.
-LAST_BAKE = {"message": NO_RESULT_MESSAGE}
+LAST_BAKE = {"message": NO_RESULT_MESSAGE, "level": 'INFO'}
 
 
 # --- per-object properties ---------------------------------------------------
@@ -645,6 +645,7 @@ def _objects_text(count):
 
 def _record(level, message):
     LAST_BAKE["message"] = message
+    LAST_BAKE["level"] = level
     return level, message
 
 
@@ -726,4 +727,5 @@ def handle_result(header):
     off the timer."""
     fields = bake.read_bake_result(header)
     LAST_BAKE["message"] = bake.format_bake_result(fields)
+    LAST_BAKE["level"] = bake.result_level(fields)
     return LAST_BAKE["message"]

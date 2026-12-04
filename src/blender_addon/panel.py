@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (c) 2026 Roberto Dolfini
 
+import textwrap
+
 import bpy
 
 import bridge_bake_send as bake
@@ -261,6 +263,68 @@ class BILOCUS_OT_apply_bake_category(bpy.types.Operator):
         return {'FINISHED'}
 
 
+# --- outcome of a write into Revit --------------------------------------------
+#
+# The outcome of a bake or a proxy arrives on its own, seconds after the
+# click, and a failure used to be one gray label cut at the sidebar's edge:
+# the reason, which comes last, was exactly the part that did not show.
+# Now a failure is red and wrapped onto as many lines as it needs, and a
+# popup says it once where the mouse is.
+
+# Average width of a sidebar character in pixels at UI scale 1. No API gives
+# the real one; erring wide only wraps a few characters early.
+_CHAR_PIXELS = 7.0
+
+
+def _wrap(text, context):
+    width = 300
+    region = getattr(context, "region", None)
+    if region is not None:
+        width = region.width
+    # 0 in --background, where there is no window: a ZeroDivisionError here
+    # would take down the whole panel, not just this line
+    scale = context.preferences.system.ui_scale or 1.0
+    # minus a few characters for the box margins and the icon
+    columns = max(20, int(width / (_CHAR_PIXELS * scale)) - 4)
+    return textwrap.wrap(text, columns) or [""]
+
+
+def _draw_outcome(layout, context, record):
+    """record is LAST_BAKE or LAST_PROXY: message and level."""
+    level = record.get("level", 'INFO')
+    column = layout.column(align=True)
+    # alert turns the text red: only a real failure, a warning stays
+    # readable without shouting. ERROR is the icon for both, already seen
+    # working above: a wrong icon identifier takes down the whole panel.
+    column.alert = level == 'ERROR'
+    icon = 'NONE' if level == 'INFO' else 'ERROR'
+    for line in _wrap(record["message"], context):
+        column.label(text=line, icon=icon)
+        icon = 'NONE'
+
+
+def show_outcome_popup(title, record):
+    """A popup under the mouse with the whole outcome, for a failure that
+    arrives while the user is looking elsewhere. Called from the drain
+    timer, where bpy.context has no window: the first one is borrowed."""
+    # --background keeps a window from the startup file with no screen on
+    # display behind it: popup_menu there crashes Blender (seen on 5.3)
+    if bpy.app.background:
+        return
+    window_manager = getattr(bpy.context, "window_manager", None)
+    if window_manager is None or not window_manager.windows:
+        return
+    window = window_manager.windows[0]
+    lines = textwrap.wrap(record["message"], 70) or [""]
+
+    def draw(menu, _context):
+        for line in lines:
+            menu.layout.label(text=line)
+
+    with bpy.context.temp_override(window=window, screen=window.screen):
+        window_manager.popup_menu(draw, title=title, icon='ERROR')
+
+
 class BILOCUS_PT_panel(bpy.types.Panel):
     bl_label = "Bilocus"
     bl_idname = "BILOCUS_PT_panel"
@@ -384,7 +448,7 @@ class BILOCUS_PT_panel(bpy.types.Panel):
         # icon, it makes draw() raise and takes down the ENTIRE panel, and
         # this pair is the only one already seen working inside Blender.
         column.operator("bilocus.create_proxy", icon='EXPORT')
-        box.label(text=proxy.LAST_PROXY["message"])
+        _draw_outcome(box, context, proxy.LAST_PROXY)
 
         # Bake: the selected objects of ToRevit become real elements in the
         # Revit document, DirectShapes or families. It is the command that
@@ -454,7 +518,7 @@ class BILOCUS_PT_panel(bpy.types.Panel):
         row = box.row()
         row.enabled = client.CLIENT.ready and bake.has_remove_candidates(context)
         row.operator("bilocus.remove_bake", icon='TRASH')
-        box.label(text=bake.LAST_BAKE["message"])
+        _draw_outcome(box, context, bake.LAST_BAKE)
 
         # Opposite direction: what comes FROM Revit with "Send Selection".
         # The pull has no button here, it is commanded from the Revit

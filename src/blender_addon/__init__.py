@@ -4,7 +4,7 @@
 bl_info = {
     "name": "Bilocus",
     "author": "Roberto Dolfini, with Claude Code (Anthropic)",
-    "version": (0, 3, 1),
+    "version": (0, 3, 2),
     "blender": (4, 2, 0),
     "location": "View3D > Sidebar > Bilocus",
     "description": "Live bridge to Revit over a socket",
@@ -207,6 +207,7 @@ def _handle_message(header, payload, now):
         # showing the "pending" line until the mouse passes over it.
         _log("proxy: {}".format(proxy.handle_result(header)))
         _tag_redraw()
+        _popup_if_not_ok("Bilocus: proxies", proxy.LAST_PROXY)
 
     elif kind == "bake_result":
         # The outcome of a bake (DirectShape or family) or of a removal.
@@ -217,6 +218,7 @@ def _handle_message(header, payload, now):
         # for the mouse to pass over it.
         _log("bake_result: {}".format(bake.handle_result(header)))
         _tag_redraw()
+        _popup_if_not_ok("Bilocus: bake", bake.LAST_BAKE)
 
     elif kind == "revit_batch_begin":
         note = imp.handle_batch_begin(header, now)
@@ -246,6 +248,18 @@ def _handle_message(header, payload, now):
             _log("revit_batch_end with no batch open")
         _log("pull finished: {}".format(imp.LAST_PULL.message))
         _tag_redraw()
+
+
+def _popup_if_not_ok(title, record):
+    # Only failures and partial failures: a popup on every good bake would
+    # teach the user to close it without reading. Its own try, so a popup
+    # that cannot open does not discard a message already recorded.
+    if record.get("level", 'INFO') == 'INFO':
+        return
+    try:
+        panel.show_outcome_popup(title, record)
+    except Exception as error:
+        _log("popup not shown: {}: {}".format(type(error).__name__, error))
 
 
 def _handle_safely(header, payload):
@@ -282,6 +296,7 @@ def _check_connection_state():
         for last in (bake.LAST_BAKE, proxy.LAST_PROXY):
             if client.OUTCOME_PENDING in last["message"]:
                 last["message"] = "connection lost before Revit replied: check the outcome in Revit"
+                last["level"] = 'WARNING'
     _tag_redraw()
 
 
