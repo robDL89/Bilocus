@@ -16,7 +16,10 @@ $stage = Join-Path $dist "stage"
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
-if (Test-Path $dist) { Remove-Item $dist -Recurse -Force }
+# Remove only this script's own output: other files in dist\ (release cards,
+# post drafts) are kept.
+if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
+Remove-Item (Join-Path $dist "Bilocus-*.zip") -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Path $stage -Force | Out-Null
 
 function New-Zip($sourceDir, $zipPath) {
